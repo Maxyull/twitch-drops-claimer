@@ -231,10 +231,18 @@ export function shuffle(items, random = Math.random) {
   return out;
 }
 
+/** Twitch category farmed before any other. The PC game only, not Black Desert Mobile. */
+export const PREFERRED_GAME_SLUG = "black-desert";
+
+export function isPreferredGame(campaign) {
+  return campaign?.gameSlug === PREFERRED_GAME_SLUG;
+}
+
 /**
  * Ranks the campaigns to farm, most important first.
  *
- * Two groups: the campaigns the user pushed to the front come first, among
+ * The preferred game comes before everything else. Within it, and then within the
+ * other games: the campaigns the user pushed to the front come first, among
  * themselves in expiry order. The rest follows, in the chosen order or at random
  * if asked for.
  *
@@ -274,13 +282,7 @@ export function rankCampaigns(campaigns, options = {}) {
     return ea !== eb ? ea - eb : order.get(a.id) - order.get(b.id);
   };
 
-  // The campaigns pushed to the front, among themselves by expiry date.
-  const prioritaires = eligible.filter((c) => focusSet.has(c.id)).sort(byEndAt);
-  const autres = eligible.filter((c) => !focusSet.has(c.id));
-
-  if (randomAfterFocus) return [...prioritaires, ...shuffle(autres, random)];
-
-  return [...prioritaires, ...autres.sort((a, b) => {
+  const byStrategy = (a, b) => {
     if (strategy === "order") return order.get(a.id) - order.get(b.id);
 
     if (strategy === "closestToDone") {
@@ -298,7 +300,19 @@ export function rankCampaigns(campaigns, options = {}) {
     if (ra !== rb) return ra - rb;
 
     return order.get(a.id) - order.get(b.id);
-  })];
+  };
+
+  const rank = (group) => {
+    // The campaigns pushed to the front, among themselves by expiry date.
+    const prioritaires = group.filter((c) => focusSet.has(c.id)).sort(byEndAt);
+    const autres = group.filter((c) => !focusSet.has(c.id));
+    return [...prioritaires, ...(randomAfterFocus ? shuffle(autres, random) : autres.sort(byStrategy))];
+  };
+
+  return [
+    ...rank(eligible.filter(isPreferredGame)),
+    ...rank(eligible.filter((c) => !isPreferredGame(c))),
+  ];
 }
 
 /**
