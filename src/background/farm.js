@@ -11,6 +11,7 @@ import {
   isCategoryWide,
   campaignProgress,
   isActive,
+  isPreferredGame,
   mergeProgress,
   applyLiveSession,
 } from "../lib/campaigns.js";
@@ -978,12 +979,25 @@ export async function ensureDropsTabs(settings, { force = false } = {}) {
 
   const { campaigns } = await store.getCampaigns();
 
-  const gardes = [];
+  let gardes = [];
   if (!force) {
     for (const entry of actifs) {
       if (gardes.length >= voulus) break;
       if (await stillWorth(entry, campaigns, state)) gardes.push(entry);
     }
+  }
+
+  // Twitch probably counts one stream at a time: while the preferred game can be
+  // farmed, no other game gets a tab, or it could take the counted minutes.
+  const preferees = campaigns.filter(isPreferredGame);
+  const estPreferee = (entry) => preferees.some((c) => c.id === entry.campaignId);
+  let vivier = campaigns;
+  if (gardes.some(estPreferee)) {
+    gardes = gardes.filter(estPreferee);
+    vivier = preferees;
+  } else if (preferees.length && (await pickTarget(preferees, settings))) {
+    gardes = [];
+    vivier = preferees;
   }
 
   const abandonnees = [];
@@ -1001,7 +1015,7 @@ export async function ensureDropsTabs(settings, { force = false } = {}) {
   const suite = [...gardes];
 
   while (suite.length < voulus) {
-    const target = await pickTarget(campaigns, settings, {
+    const target = await pickTarget(vivier, settings, {
       campaigns: campagnesPrises,
       channels: chainesPrises,
     });

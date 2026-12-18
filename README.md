@@ -20,6 +20,12 @@ A Chrome extension (Manifest V3) that does four things:
    the publisher, redeeming a reward on their site) and shows a **checklist** so you can
    say "done".
 
+## Black Desert first
+
+Campaigns of the Black Desert category (the PC game) come before every other
+campaign. While one of them has a live channel, the farming tabs only farm Black
+Desert. Otherwise the extension farms the other games as usual.
+
 ## Install
 
 ```bash
