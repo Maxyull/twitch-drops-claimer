@@ -82,3 +82,12 @@ test("all github/codeql-action entry points share one SHA per workflow", () => {
     assert.equal(versions.size, 1, `${file}: same SHA, disagreeing version comments`);
   }
 });
+
+// Dependabot bumps `init` and `analyze` as separate dependencies, so ungrouped it
+// opens one PR per half and the test above rejects both. The group is what makes
+// the bump mergeable at all.
+test("Dependabot groups the codeql-action entry points into one PR", () => {
+  const config = readFileSync(path.join(ROOT, ".github", "dependabot.yml"), "utf8");
+  const actions = config.split('package-ecosystem: "github-actions"')[1] ?? "";
+  assert.match(actions, /groups:\s+[\w-]+:\s+patterns:\s+- "github\/codeql-action\*"/);
+});
